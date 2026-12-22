@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, viewport-fit=cover">
 <link rel="icon" href="icon.png">
-<title>OIIA Jump</title>
+<title>OIIA OIIA Revolution</title>
 <style>
 @font-face { font-family: Barlow; src: url(font.ttf); font-display: swap }
 html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: #17112c; color: #fff7db }
@@ -16,8 +16,8 @@ canvas:focus { outline: none }
 	background: linear-gradient(#170d32 0, #4a1f7a 38%, #c23a7c 58%, #17112c 58.2%, #17112c 100%);
 }
 #boot.gone { opacity: 0; pointer-events: none }
-#name { font-size: 76px; line-height: .86; text-align: center; color: #ffda54 }
-#name b { color: #ff89b9; font-size: 62px }
+#name { transform: skew(-8deg, -2deg); font-size: 76px; line-height: .86; text-align: center; color: #ffda54 }
+#name b { color: #ff89b9; font-size: 40px; letter-spacing: .1em }
 #cat { width: 220px; height: 176px; margin: 10px 0 18px; overflow: hidden }
 /* Only a moving layer keeps turning while the engine blocks the page. Safari would
    not do that with steps(), so the keyframes hold each picture instead. */
@@ -32,7 +32,7 @@ canvas:focus { outline: none }
 	padding: max(24px, env(safe-area-inset-top)) 0 max(24px, env(safe-area-inset-bottom)); box-sizing: border-box }
 .failed #name { font-size: 40px; flex: none }
 .failed #name br { display: none }
-.failed #name b { font-size: 40px; margin-left: .2em }
+.failed #name b { font-size: 28px; margin-left: .2em }
 .failed #cat, .failed #bar, .failed #text { display: none }
 #help { display: none; flex: none; box-sizing: border-box; width: min(560px, 100% - 32px); margin: 18px 0 auto; padding: 20px; border-radius: 14px;
 	background: #17112c; font-size: 18px; line-height: 1.4; letter-spacing: 0; -webkit-user-select: text; user-select: text }
@@ -59,7 +59,7 @@ if (/[?&]refresh=/.test(location.search)) history.replaceState(null, '', locatio
 <body>
 <canvas id="canvas"></canvas>
 <div id="boot">
-	<div id="name">OIIA<br><b>JUMP</b></div>
+	<div id="name">OIIA OIIA<br><b>REVOLUTION</b></div>
 	<div id="cat"><img src="cat.webp" alt="" fetchpriority="high"></div>
 	<div id="bar"><div id="fill"></div></div>
 	<div id="text">LOADING</div>
@@ -77,9 +77,9 @@ if (/[?&]refresh=/.test(location.search)) history.replaceState(null, '', locatio
 </div>
 <script src="engine-5554713f4579.js"></script>
 <script>
-const CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"engine-5554713f4579","experimentalVK":false,"fileSizes":{"game-9730f3f59d10.pck":4812596,"engine-5554713f4579.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"mainPack":"game-9730f3f59d10.pck"};
+const CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"engine-5554713f4579","experimentalVK":false,"fileSizes":{"game-c2168542d6ab.pck":4981440,"engine-5554713f4579.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"mainPack":"game-c2168542d6ab.pck"};
 // Compressed size of everything fetched before the title. Filled in by tools/site.py.
-const TRANSFER = 13934082;
+const TRANSFER = 14104491;
 const boot = document.getElementById('boot'), fill = document.getElementById('fill'), text = document.getElementById('text');
 const total = Object.values(CONFIG.fileSizes).reduce((a, b) => a + b, 0);
 let started = false, ready = false, failed = false;
@@ -287,6 +287,16 @@ window.oiiaSong = {
 		this.abort = this.data = null;
 		this.state = 'idle';
 	}
+};
+
+// Opens a page such as a song on Spotify. A touch only counts for the browser when
+// the finger lifts, so wait for that unless the press is already over.
+let touching = false;
+addEventListener('touchstart', () => { touching = true }, { capture: true, passive: true });
+for (const kind of ['touchend', 'touchcancel']) addEventListener(kind, () => { setTimeout(() => { touching = false }) }, { capture: true, passive: true });
+window.oiiaOpen = address => {
+	const go = () => window.open(address, '_blank', 'noopener');
+	if (touching) addEventListener('touchend', go, { once: true, capture: true }); else go();
 };
 
 // The game calls this once the title is drawn.
