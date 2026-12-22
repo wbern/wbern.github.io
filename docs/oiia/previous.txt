@@ -4,7 +4,7 @@ engine-5554713f4579.audio.worklet.js
 engine-5554713f4579.js
 engine-5554713f4579.wasm
 font.ttf
-game-cd30bce6884d.pck
+game-c5bbdcc15ff8.pck
 icon.png
 index.html
 songs/001c6aa12dab.dat

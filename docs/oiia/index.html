@@ -23,6 +23,24 @@ canvas:focus { outline: none }
 #fill { width: 100%; height: 100%; border-radius: 3px; background: #62efd7; transform: translateX(-100%) }
 .starting #fill { animation: sweep 1.1s ease-in-out infinite }
 #text { margin-top: 14px; min-height: 24px; text-align: center; font-variant-numeric: tabular-nums }
+#boot.failed { justify-content: flex-start; overflow-y: auto; overscroll-behavior: contain; background: linear-gradient(#170d32 0, #4a1f7a 100%) fixed;
+	padding: max(24px, env(safe-area-inset-top)) 0 max(24px, env(safe-area-inset-bottom)); box-sizing: border-box }
+.failed #name { font-size: 40px; flex: none }
+.failed #name br { display: none }
+.failed #name b { font-size: 40px; margin-left: .2em }
+.failed #cat, .failed #bar, .failed #text { display: none }
+#help { display: none; flex: none; box-sizing: border-box; width: min(560px, 100% - 32px); margin: 18px 0 auto; padding: 20px; border-radius: 14px;
+	background: #17112c; font-size: 18px; line-height: 1.4; letter-spacing: 0; -webkit-user-select: text; user-select: text }
+.failed #help { display: block }
+#help h1 { margin: 0 0 8px; font-size: 26px; line-height: 1.1; color: #ffda54 }
+#help p { margin: 0 0 12px }
+#help ol { margin: 0 0 14px; padding-left: 24px }
+#help li { margin-bottom: 8px }
+#help button { font: inherit; border: 0; border-radius: 10px; min-height: 44px; padding: 8px 16px; cursor: pointer; background: #62efd7; color: #17112c }
+#help button.small { background: #ffffff1f; color: #fff7db }
+#help button:focus-visible { outline: 3px solid #ffda54; outline-offset: 2px }
+#again { width: 100%; margin-bottom: 18px }
+#report { margin: 0 0 10px; padding: 10px; border-radius: 8px; background: #ffffff12; font: 13px/1.45 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere }
 @keyframes spin { to { background-position: -2860px 0 } }
 @keyframes sweep { from { transform: translateX(-100%) } to { transform: translateX(100%) } }
 @media (prefers-reduced-motion: reduce) { #cat { animation: none } }
@@ -40,25 +58,164 @@ if (/[?&]refresh=/.test(location.search)) history.replaceState(null, '', locatio
 	<div id="cat"></div>
 	<div id="bar"><div id="fill"></div></div>
 	<div id="text">LOADING</div>
+	<div id="help" role="alert">
+		<h1 id="what"></h1>
+		<p id="why"></p>
+		<ol id="steps"></ol>
+		<p id="other"></p>
+		<button id="again">TRY AGAIN</button>
+		<p>Still stuck? Send this to whoever shared the game:</p>
+		<div id="report"></div>
+		<button id="copy" class="small">COPY DETAILS</button>
+	</div>
 </div>
 <script src="engine-5554713f4579.js"></script>
 <script>
-const CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"engine-5554713f4579","experimentalVK":false,"fileSizes":{"game-cd30bce6884d.pck":4804856,"engine-5554713f4579.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"mainPack":"game-cd30bce6884d.pck"};
+const CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"engine-5554713f4579","experimentalVK":false,"fileSizes":{"game-c5bbdcc15ff8.pck":4809672,"engine-5554713f4579.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"mainPack":"game-c5bbdcc15ff8.pck"};
 // Compressed size of everything fetched before the title. Filled in by tools/site.py.
-const TRANSFER = 13926189;
+const TRANSFER = 13930703;
 const boot = document.getElementById('boot'), fill = document.getElementById('fill'), text = document.getElementById('text');
 const total = Object.values(CONFIG.fileSizes).reduce((a, b) => a + b, 0);
-let started = false;
+let started = false, ready = false, failed = false;
 
-function fail(message) {
+const $ = id => document.getElementById(id);
+const agent = navigator.userAgent;
+const IOS = /iPhone|iPad|iPod/.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints > 1);
+const ANDROID = /Android/.test(agent), WINDOWS = /Windows/.test(agent);
+const FIREFOX = /Firefox\//.test(agent), EDGE = /Edg\//.test(agent), OPERA = /OPR\//.test(agent);
+const CHROMIUM = !IOS && /Chrome\//.test(agent);
+const BROWSER = FIREFOX ? 'Firefox' : EDGE ? 'Edge' : OPERA ? 'Opera' : navigator.brave ? 'Brave' : CHROMIUM ? 'Chrome' : IOS || /Safari\//.test(agent) ? 'Safari' : 'this browser';
+// These pages only open when typed or pasted, never from a link.
+const PAGES = EDGE ? 'edge' : OPERA ? 'opera' : BROWSER === 'Brave' ? 'brave' : 'chrome';
+
+// Asks for WebGL the way the engine does and keeps the browser's own reason if it says no.
+function probe(kind) {
+	const canvas = document.createElement('canvas');
+	let reason = '';
+	canvas.addEventListener('webglcontextcreationerror', event => { reason = event.statusMessage || 'no reason given' });
+	try {
+		const gl = canvas.getContext(kind);
+		if (!gl) return { ok: false, text: reason || 'refused, no reason given' };
+		const info = gl.getExtension('WEBGL_debug_renderer_info');
+		return { ok: true, text: String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)) };
+	} catch (error) {
+		return { ok: false, text: String(error) };
+	}
+}
+
+async function browserVersion() {
+	try {
+		const data = await navigator.userAgentData.getHighEntropyValues(['fullVersionList', 'platformVersion', 'architecture']);
+		const brands = data.fullVersionList.filter(b => !/Not.?A.?Brand/i.test(b.brand)).map(b => `${b.brand} ${b.version}`);
+		return `${brands.join(', ')} on ${data.platform} ${data.platformVersion} ${data.architecture}`;
+	} catch { return agent }
+}
+
+function copyText(value, button) {
+	const old = button.textContent;
+	const done = () => { button.textContent = 'COPIED'; setTimeout(() => { button.textContent = old }, 1500) };
+	const byHand = () => {
+		const area = document.createElement('textarea');
+		area.value = value;
+		area.style.cssText = 'position:fixed;top:0;opacity:0';
+		document.body.append(area);
+		area.select();
+		if (document.execCommand('copy')) done(); else button.textContent = 'SELECT THE TEXT TO COPY IT';
+		area.remove();
+	};
+	if (navigator.clipboard) navigator.clipboard.writeText(value).then(done, byHand); else byHand();
+}
+
+const page = address => [`Copy ${address} into the address bar`, address];
+
+function graphicsHelp(two, one) {
+	const reason = two.text, name = BROWSER;
+	const steps = [];
+	if (/enterprise policy|commandline/i.test(reason)) {
+		return ['3D graphics are switched off', `A rule on this computer, or an option ${name} was started with, blocks WebGL. The game needs WebGL 2.`, [
+			[`${page(PAGES + '://policy')[0]} and look for Disable3DAPIs or HardwareAccelerationModeEnabled.`, PAGES + '://policy'],
+			'If either is listed, ask the person who manages this computer to allow it.',
+			`If the list is empty, close every ${name} window and open ${name} from the Start menu or Dock.`]];
+	}
+	if (/caused context loss|was blocked/i.test(reason)) {
+		return ['3D graphics are paused', `${name} blocked them for a short while after the graphics driver stopped.`, [
+			'Wait two minutes, then press Try again.', `If that does not help, close every ${name} window and open it again.`]];
+	}
+	if (CHROMIUM && !ANDROID) {
+		steps.push(`Close every ${name} window, open ${name} and try the game again. After a graphics crash, 3D can stay off until you do.`);
+		steps.push(`Open Settings, then ${EDGE ? 'System and performance' : 'System'}. Turn on “Use graphics acceleration when available” and press Relaunch.`
+			+ (WINDOWS ? ' If it was already on, turn it off and relaunch. The game may then run, but slower.' : ''));
+		steps.push(WINDOWS ? 'Run Windows Update and install the newest graphics driver.' : `Update ${name} and your system.`);
+		steps.push([`To check: ${page(PAGES + '://gpu')[0]} and find the WebGL lines. They should say “Hardware accelerated”.`, PAGES + '://gpu']);
+	} else if (FIREFOX && !ANDROID) {
+		steps.push(['Copy about:config into the address bar, search for webgl.disabled and set it to false.', 'about:config']);
+		steps.push('Open Settings, find Performance and turn on hardware acceleration. Then restart Firefox.');
+		steps.push(['To check: copy about:support into the address bar and find the WebGL 2 lines under Graphics.', 'about:support']);
+	} else if (IOS) {
+		steps.push('Open the Settings app, then General, then Software Update. The game needs iOS 15 or newer.');
+		steps.push('Restart the device and try again.');
+	} else {
+		steps.push(ANDROID ? `Update ${name} in the Play Store.` : `Update ${name} and your system.`);
+		steps.push(`Close ${name} completely, open it and try again.`);
+	}
+	return one.ok
+		? ['WebGL 2 is not available', `${name} can only use an older kind of 3D graphics here. This is often an old graphics driver.`, steps]
+		: ['3D graphics are not working', `${name} could not start WebGL 2, which draws the game. The ${IOS || ANDROID ? 'device' : 'computer'} itself may be fine.`, steps];
+}
+
+// kind: graphics, wasm, old, memory, offline or load.
+async function fail(kind, error) {
+	if (failed || ready) return;
+	failed = kind;
+	const two = probe('webgl2'), one = two.ok ? two : probe('webgl');
+	const name = BROWSER;
+	const [what, why, steps] = {
+		graphics: () => graphicsHelp(two, one),
+		wasm: () => ['WebAssembly is switched off', `${name} is not allowed to run WebAssembly, which the game is built with.`, CHROMIUM ? [
+			`Open Settings, then Privacy and security, Site settings, Additional content settings. Find the V8 or JavaScript optimization setting and allow it for this site.`,
+			[`On a work or school computer: ${page(PAGES + '://policy')[0]} and look for DefaultJavaScriptJitSetting. Ask the person who manages it to allow this site.`, PAGES + '://policy']]
+			: [`Update ${name}.`, 'Turn off any strict security mode, such as Lockdown Mode, for this site.']],
+		old: () => ['This browser is too old', 'It cannot download the game in the way the game needs.', [`Update ${name}, then try again.`]],
+		memory: () => ['Not enough memory', `${name} could not get enough memory to start the game.`, ['Close other tabs and apps.', `Close ${name} completely, open it and try again.`]],
+		offline: () => ['No connection', 'The game could not be downloaded.', ['Check the internet connection, then try again.']],
+		load: () => ['Loading failed', 'The game did not download or start correctly.', ['Try again.', 'If it keeps happening, turn off ad blockers or VPN for this page.']],
+	}[kind]();
+	$('what').textContent = what;
+	$('why').textContent = why;
+	$('steps').replaceChildren(...steps.map(step => {
+		const item = document.createElement('li'), [words, address] = [].concat(step);
+		item.textContent = words;
+		if (address) {
+			const button = document.createElement('button');
+			button.className = 'small';
+			button.textContent = 'COPY ' + address;
+			button.onclick = () => copyText(address, button);
+			item.append(document.createElement('br'), button);
+		}
+		return item;
+	}));
+	$('other').textContent = ['offline', 'load'].includes(kind) ? ''
+		: IOS ? '' : `Or open this page in another browser, such as ${FIREFOX ? 'Chrome or Edge' : 'Firefox'}. It may work there straight away.`;
+	$('again').onclick = () => location.reload();
 	boot.classList.remove('starting');
-	text.innerHTML = message + '<br><u>TAP TO TRY AGAIN</u>';
-	boot.onclick = () => location.reload();
+	boot.classList.add('failed');
+	const missing = Engine.getMissingFeatures({ threads: false }).map(line => line.split(' - ')[0]);
+	const report = [
+		`OIIA ${CONFIG.mainPack || ''} · ${kind}`,
+		await browserVersion(),
+		`WebGL2: ${two.ok ? 'yes, ' : 'NO, '}${two.text}`,
+		...(two.ok ? [] : [`WebGL1: ${one.ok ? 'yes, ' : 'NO, '}${one.text}`]),
+		`Missing: ${missing.join(', ') || 'none'} · WebAssembly: ${typeof WebAssembly === 'object' ? 'yes' : 'NO'} · Secure: ${isSecureContext ? 'yes' : 'NO'}`,
+		...(error ? [`Error: ${String(error).slice(0, 300)}`] : []),
+	].join('\n');
+	$('report').textContent = report;
+	$('copy').onclick = () => copyText(report, $('copy'));
+	console.error(report);
 }
 
 function progress(current) {
 	const part = Math.min(1, current / total), size = (TRANSFER || total) / 1e6;
-	if (started) return;
+	if (started || failed) return;
 	if (part >= .999) {
 		started = true;
 		boot.classList.add('starting');
@@ -128,6 +285,9 @@ window.oiiaSong = {
 
 // The game calls this once the title is drawn.
 window.oiiaReady = () => {
+	// Without WebGL the engine still gets here, with nothing on the screen.
+	if (failed === 'graphics') return;
+	ready = true;
 	boot.classList.add('gone');
 	setTimeout(() => boot.remove(), 400);
 };
@@ -140,16 +300,39 @@ window.oiiaCheck = () => fetch(location.pathname, { cache: 'no-cache' }).then(r 
 }).catch(() => {});
 window.oiiaUpdate = () => fetch(location.pathname, { cache: 'reload' }).catch(() => {}).then(() => location.reload());
 
-const missing = Engine.getMissingFeatures({ threads: false });
-if (missing.length) {
-	fail('THIS BROWSER CANNOT RUN THE GAME');
-	console.error(missing.join('\n'));
-} else {
-	new Engine(CONFIG).startGame({ onProgress: progress }).catch(error => {
-		console.error(error);
-		fail(navigator.onLine === false ? 'NO CONNECTION' : 'LOADING FAILED');
-	});
+// The engine reports a late WebGL failure with a plain alert. Show the help instead.
+const plainAlert = window.alert.bind(window);
+window.alert = message => { if (!ready && /WebGL/i.test(message)) fail('graphics', message); else plainAlert(message) };
+document.getElementById('canvas').addEventListener('webglcontextcreationerror', event => fail('graphics', event.statusMessage));
+
+// The engine never passes on a failed WebAssembly download or start, so the page would wait for ever.
+function crashed(error) {
+	if (/out of memory|could not allocate|memory allocation/i.test(error)) fail('memory', error);
+	else if (error instanceof WebAssembly.CompileError || error instanceof WebAssembly.LinkError || error instanceof WebAssembly.RuntimeError) fail('load', error);
 }
+
+(async () => {
+	if (typeof WebAssembly !== 'object') return fail('wasm');
+	addEventListener('unhandledrejection', event => crashed(event.reason));
+	addEventListener('error', event => crashed(event.error));
+	let missing = Engine.getMissingFeatures({ threads: false });
+	// WebGL is also refused for a moment while the browser restarts its graphics process.
+	for (const wait of [300, 700, 1500]) {
+		if (!missing.some(line => line.startsWith('WebGL'))) break;
+		text.textContent = 'CHECKING GRAPHICS';
+		await new Promise(done => setTimeout(done, wait));
+		missing = Engine.getMissingFeatures({ threads: false });
+	}
+	if (missing.length) return fail(missing.some(line => line.startsWith('WebGL')) ? 'graphics' : 'old');
+	const lost = error => {
+		console.error(error);
+		if (/out of memory|could not allocate|memory allocation/i.test(error)) fail('memory', error);
+		else fail(navigator.onLine === false ? 'offline' : 'load', error);
+	};
+	new Engine(CONFIG).startGame({ onProgress: progress }).catch(lost);
+	// startGame does not report a failed engine download, so watch the same download here.
+	Engine.load(CONFIG.executable, CONFIG.fileSizes[CONFIG.executable + '.wasm']).catch(lost);
+})();
 </script>
 </body>
 </html>
