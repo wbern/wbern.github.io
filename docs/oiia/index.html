@@ -43,9 +43,9 @@ if (/[?&]refresh=/.test(location.search)) history.replaceState(null, '', locatio
 </div>
 <script src="engine-5554713f4579.js"></script>
 <script>
-const CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"engine-5554713f4579","experimentalVK":false,"fileSizes":{"game-4a1881f5c104.pck":4808520,"engine-5554713f4579.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"mainPack":"game-4a1881f5c104.pck"};
+const CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"engine-5554713f4579","experimentalVK":false,"fileSizes":{"game-cd30bce6884d.pck":4804856,"engine-5554713f4579.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"mainPack":"game-cd30bce6884d.pck"};
 // Compressed size of everything fetched before the title. Filled in by tools/site.py.
-const TRANSFER = 13929755;
+const TRANSFER = 13926189;
 const boot = document.getElementById('boot'), fill = document.getElementById('fill'), text = document.getElementById('text');
 const total = Object.values(CONFIG.fileSizes).reduce((a, b) => a + b, 0);
 let started = false;
@@ -67,6 +67,25 @@ function progress(current) {
 	}
 	fill.style.transform = `translateX(${part * 100 - 100}%)`;
 	text.textContent = `LOADING ${Math.floor(part * 100)}%  ·  ${(part * size).toFixed(1)} / ${size.toFixed(1)} MB`;
+}
+
+// Add ?debug to the address to see what the game and the browser report.
+if (/[?&]debug/.test(location.search)) {
+	window.oiiaDebug = true;
+	const box = document.createElement('div'), problems = [];
+	box.style.cssText = 'position:fixed;left:0;bottom:0;z-index:2;max-width:100%;max-height:45%;overflow:auto;padding:8px;font:11px/1.35 monospace;color:#fff;background:#000b;white-space:pre-wrap;pointer-events:none;user-select:text';
+	document.body.append(box);
+	for (const kind of ['error', 'warn']) {
+		const old = console[kind];
+		console[kind] = (...args) => { problems.push(args.join(' ').slice(0, 900)); old(...args) };
+	}
+	addEventListener('error', e => problems.push('page: ' + e.message));
+	const gl = document.createElement('canvas').getContext('webgl2'), info = gl && gl.getExtension('WEBGL_debug_renderer_info');
+	const chip = gl ? gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER) : 'NO WEBGL 2';
+	setInterval(() => {
+		box.textContent = navigator.userAgent + '\n' + chip + '\n' + Object.entries(window.oiiaFacts || {}).map(([k, v]) => k + ': ' + v).join('  |  ')
+			+ '\nPROBLEMS ' + problems.length + '\n' + [...new Set(problems)].slice(0, 6).join('\n---\n');
+	}, 500);
 }
 
 // Fetches one song for songs.gd. The engine's own downloader reads only a little
