@@ -22,6 +22,8 @@ canvas:focus { outline: none }
 #bar { width: 250px; height: 5px; border-radius: 3px; background: #ffffff26; overflow: hidden }
 #fill { width: 100%; height: 100%; border-radius: 3px; background: #62efd7; transform: translateX(-100%) }
 .starting #fill { animation: sweep 1.1s ease-in-out infinite }
+#care { margin-top: 26px; font-size: 14px; opacity: .55 }
+.failed #care { display: none }
 #text { margin-top: 14px; min-height: 24px; text-align: center; font-variant-numeric: tabular-nums }
 #boot.failed { justify-content: flex-start; overflow-y: auto; overscroll-behavior: contain; background: linear-gradient(#170d32 0, #4a1f7a 100%) fixed;
 	padding: max(24px, env(safe-area-inset-top)) 0 max(24px, env(safe-area-inset-bottom)); box-sizing: border-box }
@@ -58,6 +60,7 @@ if (/[?&]refresh=/.test(location.search)) history.replaceState(null, '', locatio
 	<div id="cat"></div>
 	<div id="bar"><div id="fill"></div></div>
 	<div id="text">LOADING</div>
+	<div id="care">Contains bright, pulsing lights</div>
 	<div id="help" role="alert">
 		<h1 id="what"></h1>
 		<p id="why"></p>
@@ -71,9 +74,9 @@ if (/[?&]refresh=/.test(location.search)) history.replaceState(null, '', locatio
 </div>
 <script src="engine-5554713f4579.js"></script>
 <script>
-const CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"engine-5554713f4579","experimentalVK":false,"fileSizes":{"game-c5bbdcc15ff8.pck":4809672,"engine-5554713f4579.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"mainPack":"game-c5bbdcc15ff8.pck"};
+const CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"engine-5554713f4579","experimentalVK":false,"fileSizes":{"game-538c0ccb11a7.pck":4810472,"engine-5554713f4579.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"mainPack":"game-538c0ccb11a7.pck"};
 // Compressed size of everything fetched before the title. Filled in by tools/site.py.
-const TRANSFER = 13930703;
+const TRANSFER = 13931295;
 const boot = document.getElementById('boot'), fill = document.getElementById('fill'), text = document.getElementById('text');
 const total = Object.values(CONFIG.fileSizes).reduce((a, b) => a + b, 0);
 let started = false, ready = false, failed = false;
