@@ -1,1 +1,92 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/favicon.ico"><title>game</title><link href="/css/app.9945b8c6.css" rel="preload" as="style"><link href="/js/app.62b8a422.js" rel="preload" as="script"><link href="/js/chunk-vendors.f7090274.js" rel="preload" as="script"><link href="/css/app.9945b8c6.css" rel="stylesheet"></head><body><noscript><strong>We're sorry but game doesn't work properly without JavaScript enabled. Please enable it to continue.</strong></noscript><div id="app"></div><script src="/js/chunk-vendors.f7090274.js"></script><script src="/js/app.62b8a422.js"></script></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Things William Bernting makes in his free time</title>
+<meta name="description" content="Browser games, tools, talks and experiments by William Bernting.">
+<meta property="og:title" content="Things I make in my free time">
+<meta property="og:description" content="Browser games, tools, talks and experiments by William Bernting.">
+<meta property="og:image" content="https://pages.bernting.se/oiia/preview.jpg">
+<meta property="og:url" content="https://pages.bernting.se/">
+<meta name="theme-color" content="#0a0a0f">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&family=JetBrains+Mono:wght@400&display=swap">
+<link rel="preconnect" href="https://api.github.com" crossorigin>
+<script type="module" src="/index.js"></script>
+<style>
+/* Colours and fonts follow william.bernting.se */
+:root { color-scheme: dark; --bg: #0a0a0f; --card: #13131a; --line: #222233; --text: #e8e8f0; --dim: #9a9ab0; --purple: #b57edc; --green: #06d6a0; --orange: #f4a22d; }
+* { box-sizing: border-box; margin: 0; }
+html { scroll-behavior: smooth; }
+body { background: var(--bg); color: var(--text); font: 1.0625rem/1.55 Inter, system-ui, sans-serif; }
+.wrap { max-width: 72rem; margin: 0 auto; padding: 0 1.25rem; }
+a { color: inherit; }
+a:focus-visible { outline: 2px solid var(--purple); outline-offset: 5px; border-radius: 4px; }
+header { padding: 5rem 0 3.5rem; }
+h1 { font-size: clamp(2.5rem, 7vw, 5rem); font-weight: 900; line-height: 1; letter-spacing: -.035em; text-wrap: balance; }
+header p { margin-top: 1.5rem; max-width: 40rem; font-size: 1.25rem; text-wrap: pretty; }
+header a, main > p a, footer a { text-decoration: underline dotted; text-underline-offset: .3em; text-decoration-thickness: 2px; }
+header a { font-weight: 700; }
+.to-games, #games-title { color: var(--orange); }
+.to-other, #other-title { color: var(--green); }
+.me { color: var(--purple); }
+section + section { margin-top: 5rem; }
+main { min-height: 60vh; }
+[hidden] { display: none !important; }
+h2 { font-size: 1.75rem; font-weight: 900; line-height: 1.2; letter-spacing: -.02em; margin-bottom: 1.5rem; }
+h3 { font-size: 1.1875rem; font-weight: 700; line-height: 1.3; }
+ul { list-style: none; padding: 0; }
+li a { display: block; text-decoration: none; }
+li p { color: var(--dim); font-size: 1rem; margin-top: .375rem; text-wrap: pretty; }
+li .made { color: var(--text); font: .8125rem/1.5 "JetBrains Mono", ui-monospace, monospace; }
+li a:hover h3 { text-decoration: underline dotted; text-underline-offset: .25em; }
+.thumb { aspect-ratio: 1200 / 630; overflow: hidden; border-radius: 8px; background: var(--card); border: 1px solid var(--line); display: grid; place-items: center; padding: 0; text-align: center; font-weight: 900; font-size: 1.25rem; line-height: 1.2; color: var(--purple); }
+.thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+#games { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5rem 1.75rem; }
+#games .text { padding-top: .875rem; }
+#games li:first-child { grid-column: 1 / -1; }
+#games li:first-child a { display: grid; grid-template-columns: 2fr 1fr; gap: 2rem; align-items: end; }
+#games li:first-child h3 { font-size: 2rem; font-weight: 900; line-height: 1.1; letter-spacing: -.02em; }
+#other li { border-top: 1px solid var(--line); }
+#other a { display: grid; grid-template-columns: 11rem 1fr; gap: 1.5rem; align-items: center; padding: 1.125rem 0; }
+#other .text { max-width: 42rem; }
+#other .thumb { font-size: .875rem; }
+footer { margin-top: 4rem; padding: 1.5rem 0 3rem; border-top: 1px solid var(--line); color: var(--dim); }
+@media (max-width: 50rem) {
+  #games { grid-template-columns: repeat(2, 1fr); }
+  #games li:first-child a { grid-template-columns: 1fr; gap: 0; }
+}
+@media (max-width: 34rem) {
+  header { padding: 3rem 0 2.5rem; }
+  header p { font-size: 1.125rem; }
+  #games { grid-template-columns: 1fr; }
+  #other a { grid-template-columns: 6rem 1fr; gap: 1rem; align-items: start; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Things I make in my free time</h1>
+  <p>I’m <a class="me" href="https://william.bernting.se/">William Bernting</a>. Here are my <a class="to-games" href="#games-title">games</a> and my <a class="to-other" href="#other-title">tools, talks and experiments</a>, newest first. The older ones are usually rougher.</p>
+</header>
+<main>
+<noscript><p>The list needs JavaScript. You can also find the projects on <a href="https://github.com/wbern">GitHub</a>.</p></noscript>
+<p id="offline" hidden>GitHub isn’t answering right now, so the list can’t load. Try again in a minute, or <a href="https://github.com/search?q=user%3Awbern+topic%3Ashowcase&amp;type=repositories">see the projects on GitHub</a>.</p>
+<section aria-labelledby="games-title" hidden>
+  <h2 id="games-title">Games</h2>
+  <ul id="games"></ul>
+</section>
+<section aria-labelledby="other-title" hidden>
+  <h2 id="other-title">Tools, talks and experiments</h2>
+  <ul id="other"></ul>
+</section>
+</main>
+<footer><p>Much of the source code is on <a href="https://github.com/wbern">GitHub</a>.</p></footer>
+</div>
+</body>
+</html>
