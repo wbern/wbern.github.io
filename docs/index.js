@@ -2,7 +2,7 @@
 // Title, text and picture come from the Open Graph tags on each project's own page.
 const SEARCH = 'https://api.github.com/search/repositories?per_page=100&q=user:wbern+topic:showcase';
 const ALL = 'https://api.github.com/users/wbern/repos?per_page=100&sort=pushed';
-const CACHE = 'showcase-v2';
+const CACHE = 'showcase-v3';
 const FRESH_MS = 10 * 60 * 1000;
 
 function el(tag, props = {}, ...children) {
@@ -41,7 +41,7 @@ function card(entry) {
         thumb.textContent = entry.title;
     }
     const text = el('div', { className: 'text', lang: entry.lang || '' },
-        el('h3', { textContent: entry.title }),
+        el('h3', { lang: entry.titleLang || '', textContent: entry.title }),
         el('p', { className: 'made', lang: 'en', textContent: whenMade(entry.made) }),
         el('p', { textContent: entry.description || '' }));
     return el('li', {}, el('a', { href: entry.url }, thumb, text));
@@ -63,6 +63,7 @@ function fromRepo(repo) {
         url: isWeb ? repo.homepage.replace(/^http:/, 'https:') : `https://pages.bernting.se/${repo.name}/`,
         title: repo.name.replace(/[-_]+/g, ' ').replace(/^./, (c) => c.toUpperCase()),
         description: repo.description,
+        about: repo.description,
         made: repo.created_at,
         game: repo.topics.includes('game'),
         pending: true,
@@ -94,10 +95,15 @@ async function withPage(entry) {
         const made = meta('dcterms.created');
         // "Lotta — a longer tagline" becomes "Lotta".
         if (title) result.title = title.split(' — ')[0];
-        result.description = meta('og:description') || meta('description') || entry.description;
+        const lang = page.documentElement.lang;
+        const text = meta('og:description') || meta('description');
+        // This index is in English, so GitHub's description wins for pages in other languages.
+        const foreign = lang && !lang.startsWith('en') && entry.about;
+        result.description = foreign ? entry.about : text || entry.about;
         if (image) result.image = new URL(image, response.url).href;
         if (made && !isNaN(new Date(made))) result.made = made;
-        result.lang = page.documentElement.lang;
+        result.lang = foreign ? '' : lang;
+        result.titleLang = lang;
     } catch {
         // The page can't be read from here, so what GitHub knows will do.
     }
@@ -142,7 +148,7 @@ async function start() {
         return;
     }
     // Keep showing the last known version of a project while its page loads.
-    entries = entries.map((e) => cached.find((c) => c.url === e.url) || e);
+    entries = entries.map((e) => ({ ...e, ...cached.find((c) => c.url === e.url), about: e.about, game: e.game }));
     render(entries);
     await Promise.all(entries.map(async (entry, i) => {
         entries[i] = await withPage(entry);

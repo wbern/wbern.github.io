@@ -26,6 +26,7 @@ Details:
 
 - The link is the repository's homepage, or `https://pages.bernting.se/<repo>/` if it has none.
 - The date is when the repository was created. If the project is older, add `<meta name="dcterms.created" content="2021-01-04">`.
+- For a page that isn't in English (its `<html lang>`), the text is the repository description on GitHub instead, so write that one in English.
 - Anything missing falls back to what GitHub knows. Without a picture, the card shows the title.
 - Visitors keep the list for 10 minutes, so changes can take that long to show.
 
