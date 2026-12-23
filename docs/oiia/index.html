@@ -77,9 +77,9 @@ if (/[?&]refresh=/.test(location.search)) history.replaceState(null, '', locatio
 </div>
 <script src="engine-5554713f4579.js"></script>
 <script>
-const CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"engine-5554713f4579","experimentalVK":false,"fileSizes":{"game-c2168542d6ab.pck":4981440,"engine-5554713f4579.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"mainPack":"game-c2168542d6ab.pck"};
+const CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"engine-5554713f4579","experimentalVK":false,"fileSizes":{"game-e1cc7848aba1.pck":4996620,"engine-5554713f4579.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"mainPack":"game-e1cc7848aba1.pck"};
 // Compressed size of everything fetched before the title. Filled in by tools/site.py.
-const TRANSFER = 14104491;
+const TRANSFER = 14120077;
 const boot = document.getElementById('boot'), fill = document.getElementById('fill'), text = document.getElementById('text');
 const total = Object.values(CONFIG.fileSizes).reduce((a, b) => a + b, 0);
 let started = false, ready = false, failed = false;
@@ -293,11 +293,24 @@ window.oiiaSong = {
 // the finger lifts, so wait for that unless the press is already over.
 let touching = false;
 addEventListener('touchstart', () => { touching = true }, { capture: true, passive: true });
-for (const kind of ['touchend', 'touchcancel']) addEventListener(kind, () => { setTimeout(() => { touching = false }) }, { capture: true, passive: true });
-window.oiiaOpen = address => {
-	const go = () => window.open(address, '_blank', 'noopener');
-	if (touching) addEventListener('touchend', go, { once: true, capture: true }); else go();
-};
+for (const kind of ['touchend', 'touchcancel']) addEventListener(kind, () => { touching = false }, { capture: true, passive: true });
+const onLift = go => { if (touching) addEventListener('touchend', go, { once: true, capture: true }); else go() };
+window.oiiaOpen = address => onLift(() => window.open(address, '_blank', 'noopener'));
+
+// A shared play is the part of the address after #play=, which browsers never send to the server.
+window.oiiaPlay = () => (location.hash.match(/^#play=([\w-]+)/) || ['', ''])[1];
+window.oiiaPlayed = () => { if (location.hash) history.replaceState(null, '', location.pathname + location.search) };
+addEventListener('hashchange', () => { if (window.oiiaPlay()) location.reload() });
+// Phones get their own share menu. Elsewhere the link is copied.
+let told = '';
+window.oiiaTold = () => { const now = told; told = ''; return now };
+window.oiiaShare = (url, words) => onLift(() => {
+	const copy = () => (navigator.clipboard ? navigator.clipboard.writeText(words + '\n' + url) : Promise.reject())
+		.then(() => { told = 'LINK COPIED' }, () => { prompt('Copy this link', url) });
+	if (navigator.share && matchMedia('(pointer: coarse)').matches)
+		navigator.share({ text: words, url }).catch(error => { if (error.name !== 'AbortError') copy() });
+	else copy();
+});
 
 // The game calls this once the title is drawn.
 window.oiiaReady = () => {
